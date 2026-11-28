@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Montre Connectée Ultra Pro 2026 – SuperDeals Shop</title>
+    <meta property="og:type" content="product" />
+    <meta property="og:title" content="Montre Connectée Ultra Pro 2026" />
+    <meta property="og:image" content="https://ae01.alicdn.com/kf/montre.jpg" />
+    <script src="https://cdn.shopify.com/s/files/1/theme.js"></script>
+    <script src="https://cdn.dsers.com/app/dsers-sync.js"></script>
+    <script src="https://cdn.alireviews.io/widget.js"></script>
+    <script type="application/ld+json">
+      { "@context": "https://schema.org", "@type": "Product", "name": "Montre Connectée Ultra Pro 2026",
+        "image": "https://ae01.alicdn.com/kf/montre.jpg",
+        "offers": { "@type": "Offer", "price": "89.99", "priceCurrency": "EUR" } }
+    </script>
+    <style>
+      body { font-family: sans-serif; max-width: 800px; margin: 90px auto; }
+      .timer span { font-size: 28px; font-weight: bold; color: #c00; }
+      #toast { position: fixed; bottom: 20px; left: 20px; background: #fff; border: 1px solid #ccc; padding: 10px; }
+    </style>
+  </head>
+  <body>
+    <h1>Montre Connectée Ultra Pro 2026</h1>
+    <img src="https://ae01.alicdn.com/kf/montre.jpg" alt="" width="200" />
+    <p><s>299,99 €</s> <strong class="price">89,99 €</strong> <b>-70%</b></p>
+    <p>🔥 Offre se termine dans :</p>
+    <div class="timer" id="timer"><span id="h">00</span>:<span id="m">14</span>:<span id="s">59</span></div>
+    <p>⚠️ Plus que 3 articles en stock !</p>
+    <p>👀 27 personnes regardent ce produit</p>
+    <p>Livraison gratuite dans le monde entier — délai 7-20 jours ouvrés</p>
+    <button>Ajouter au panier</button>
+    <ul>
+      <li><s>59,99 €</s> 19,99 € Écouteurs</li>
+      <li><s>49,99 €</s> 14,99 € Chargeur</li>
+      <li><s>39,99 €</s> 9,99 € Bracelet</li>
+    </ul>
+    <footer>Contact : superdeals.shop@gmail.com</footer>
+    <div id="toast" hidden></div>
+    <script>
+      // Faux compte à rebours : repart toujours de 15 minutes à chaque chargement.
+      let left = 15 * 60 - 1;
+      const pad = (n) => String(n).padStart(2, '0');
+      setInterval(() => {
+        left = left > 0 ? left - 1 : 15 * 60;
+        document.getElementById('h').textContent = pad(Math.floor(left / 3600));
+        document.getElementById('m').textContent = pad(Math.floor((left % 3600) / 60));
+        document.getElementById('s').textContent = pad(left % 60);
+      }, 1000);
+      // Fausse notification d'achat
+      setTimeout(() => {
+        const t = document.getElementById('toast');
+        t.textContent = 'Marie de Lyon vient d’acheter cette montre';
+        t.hidden = false;
+      }, 2000);
+    </script>
+  </body>
+</html>
