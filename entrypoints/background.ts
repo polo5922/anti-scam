@@ -40,15 +40,19 @@ async function buildReport(analysis: PageAnalysis): Promise<Report> {
   };
 }
 
+// Manifest V3 (Chrome) : `action` ; Manifest V2 (Firefox) : `browserAction`.
+const actionApi = () => browser.action ?? (browser as unknown as { browserAction: typeof browser.action }).browserAction;
+
 async function updateBadge(tabId: number, report: Report | null) {
+  const action = actionApi();
   if (!report) {
-    await browser.action.setBadgeText({ tabId, text: '' });
+    await action.setBadgeText({ tabId, text: '' });
     return;
   }
   const score = Math.max(report.scamScore, report.dropshipScore);
-  await browser.action.setBadgeText({ tabId, text: report.level === 'ok' ? 'OK' : String(score) });
-  await browser.action.setBadgeBackgroundColor({ tabId, color: BADGE_COLORS[report.level] });
-  await browser.action.setTitle({
+  await action.setBadgeText({ tabId, text: report.level === 'ok' ? 'OK' : String(score) });
+  await action.setBadgeBackgroundColor({ tabId, color: BADGE_COLORS[report.level] });
+  await action.setTitle({
     tabId,
     title: `Anti-Scam — arnaque ${report.scamScore}/100, dropshipping ${report.dropshipScore}/100`,
   });
