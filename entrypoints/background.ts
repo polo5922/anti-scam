@@ -5,7 +5,7 @@ import type { PageAnalysis, PriceComparison, Report } from '@/lib/types';
 import { computeScores } from '@/lib/scoring';
 import { cached, reportItem, settingsItem } from '@/lib/storage';
 import { domainAgeSignals, fetchDomainAgeDays, hostnameSignals, registrableDomain } from '@/lib/detectors/domain';
-import { buildSearchQuery, compareWithAliexpress, priceSignals } from '@/lib/detectors/priceCompare';
+import { buildSearchQuery, compareWithAliexpress, isCorroborated, priceSignals } from '@/lib/detectors/priceCompare';
 
 const BADGE_COLORS = { ok: '#16a34a', warning: '#f59e0b', danger: '#dc2626' } as const;
 
@@ -23,8 +23,7 @@ async function buildReport(analysis: PageAnalysis): Promise<Report> {
 
   const base = [...analysis.signals, ...hostnameSignals(analysis.hostname), ...domainAgeSignals(domainAgeDays)];
   // Le surprix AliExpress ne compte pleinement que si d'autres indices de dropshipping le confirment.
-  const corroborated = base.some((s) => s.dropship >= 10 && s.id !== 'shopify');
-  const { signals, scamScore, dropshipScore, level } = computeScores([...base, ...priceSignals(comparison, corroborated)]);
+  const { signals, scamScore, dropshipScore, level } = computeScores([...base, ...priceSignals(comparison, isCorroborated(base))]);
 
   return {
     url: analysis.url,

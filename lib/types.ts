@@ -3,9 +3,9 @@ export interface Signal {
   id: string;
   label: string;
   detail?: string;
-  /** Poids pour le score « arnaque » (0-100). */
+  /** Poids pour le score « arnaque » (négatif pour un indice de confiance). */
   scam: number;
-  /** Poids pour le score « dropshipping » (0-100). */
+  /** Poids pour le score « dropshipping » (négatif pour un indice de confiance). */
   dropship: number;
 }
 

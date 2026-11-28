@@ -1,7 +1,11 @@
 import type { Level, Signal } from '../types';
 
+/** Indice de confiance (poids négatifs), qui fait baisser les scores. */
+export const isTrust = (s: Signal) => s.scam < 0 || s.dropship < 0;
+
 /** Gravité d'un indice, pour la pastille de couleur. */
-export function severity(s: Signal): 'high' | 'medium' | 'low' {
+export function severity(s: Signal): 'high' | 'medium' | 'low' | 'trust' {
+  if (isTrust(s)) return 'trust';
   const w = Math.max(s.scam, s.dropship);
   return w >= 25 ? 'high' : w >= 10 ? 'medium' : 'low';
 }

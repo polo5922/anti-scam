@@ -35,9 +35,15 @@ export function hostnameSignals(hostname: string): Signal[] {
   return signals;
 }
 
-/** Indices liés à l'âge du domaine. */
+/**
+ * Indices liés à l'âge du domaine. Un domaine ancien est un indice de confiance (poids négatifs) :
+ * les boutiques d'arnaque vivent rarement plus de quelques mois.
+ */
 export function domainAgeSignals(ageDays: number | undefined): Signal[] {
   if (ageDays == null) return [];
+  const years = Math.floor(ageDays / 365);
+  if (years >= 10) return [{ id: 'domain-age', label: `Domaine ancien (créé il y a ${years} ans)`, scam: -25, dropship: -15 }];
+  if (years >= 5) return [{ id: 'domain-age', label: `Domaine établi (créé il y a ${years} ans)`, scam: -15, dropship: -10 }];
   if (ageDays < 30) return [{ id: 'domain-age', label: `Domaine créé il y a seulement ${ageDays} jour(s)`, scam: 35, dropship: 15 }];
   if (ageDays < 180) return [{ id: 'domain-age', label: `Domaine récent (créé il y a ${Math.round(ageDays / 30)} mois)`, scam: 20, dropship: 10 }];
   if (ageDays < 365) return [{ id: 'domain-age', label: "Domaine de moins d'un an", scam: 8, dropship: 5 }];

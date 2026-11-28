@@ -5,8 +5,8 @@ import { sendMessage } from '@/lib/messaging';
 import { levelFor } from '@/lib/scoring';
 import { addToWhitelist, removeFromWhitelist, settingsItem, whitelistItem } from '@/lib/storage';
 import { isListed, isTrustedHost } from '@/lib/trustedSites';
-import { comparisonLinks } from '@/lib/detectors/priceCompare';
-import { LEVEL_TEXT, formatPrice, severity, verdict } from '@/lib/ui/present';
+import { MAX_PLAUSIBLE_RATIO, comparisonLinks } from '@/lib/detectors/priceCompare';
+import { LEVEL_TEXT, formatPrice, isTrust, severity, verdict } from '@/lib/ui/present';
 import { ScoreRing } from '@/lib/ui/ScoreRing';
 import {
   BackIcon, ExternalIcon, EyeOffIcon, GearIcon, ShieldAlertIcon, ShieldCheckIcon, ShieldIcon, TagIcon, TrashIcon,
@@ -142,6 +142,11 @@ function ReportView({ loading, hostname, report, whitelist, enabled }: {
                 <div className="weights">
                   {s.scam > 0 && <span className="w w-scam" title="Points arnaque">+{s.scam}</span>}
                   {s.dropship > 0 && <span className="w w-drop" title="Points dropshipping">+{s.dropship}</span>}
+                  {isTrust(s) && (
+                    <span className="w w-trust" title={`Indice de confiance : ${s.scam} arnaque, ${s.dropship} dropshipping`}>
+                      −{Math.max(-s.scam, -s.dropship)}
+                    </span>
+                  )}
                 </div>
               </li>
             ))}
@@ -150,6 +155,7 @@ function ReportView({ loading, hostname, report, whitelist, enabled }: {
         <div className="legend">
           <span><i className="w w-scam">+n</i> arnaque</span>
           <span><i className="w w-drop">+n</i> dropshipping</span>
+          {report.signals.some(isTrust) && <span><i className="w w-trust">−n</i> confiance</span>}
           {report.domainAgeDays != null && <span className="age">Domaine : {formatAge(report.domainAgeDays)}</span>}
         </div>
       </section>
@@ -171,10 +177,15 @@ function ReportView({ loading, hostname, report, whitelist, enabled }: {
                     <span className="muted">AliExpress</span>
                     <b>≈ {formatPrice(cmp.referencePrice, cmp.currency ?? currency)}</b>
                   </div>
-                  {cmp.ratio != null && cmp.ratio >= 1.5 && <span className="ratio">×{String(cmp.ratio).replace('.', ',')}</span>}
+                  {cmp.ratio != null && cmp.ratio >= 1.5 && cmp.ratio <= MAX_PLAUSIBLE_RATIO && (
+                    <span className="ratio">×{String(cmp.ratio).replace('.', ',')}</span>
+                  )}
                 </>
               )}
             </div>
+          )}
+          {cmp?.ratio != null && cmp.ratio > MAX_PLAUSIBLE_RATIO && (
+            <p className="muted note">Écart trop grand : les résultats AliExpress ne correspondent sans doute pas à ce produit.</p>
           )}
           <div className="links">
             {links.map((l) => (

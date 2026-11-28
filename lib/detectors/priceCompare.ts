@@ -92,11 +92,24 @@ export async function compareWithAliexpress(product: ProductInfo): Promise<Price
 }
 
 /**
+ * Au-delà de cet écart, la recherche par titre a presque toujours trouvé autre chose
+ * (accessoire, patron, contrefaçon bas de gamme) : on n'en tire aucune conclusion.
+ */
+export const MAX_PLAUSIBLE_RATIO = 15;
+
+/** Indices propres au dropshipping, qui confirment un surprix AliExpress (pas les promos ni Shopify, communs aux boutiques honnêtes). */
+const CORROBORATING = new Set(['dropship-tool', 'review-importer', 'alicdn-images', 'long-shipping', 'worldwide-shipping']);
+
+export function isCorroborated(signals: Signal[]): boolean {
+  return signals.some((s) => CORROBORATING.has(s.id));
+}
+
+/**
  * La recherche par titre est approximative (un « tablier en lin » artisanal trouvera toujours des tabliers à 3 €).
  * Le signal n'est donc fort que s'il est `corroborated` par d'autres indices de dropshipping sur la page.
  */
 export function priceSignals(comparison: PriceComparison | undefined, corroborated: boolean): Signal[] {
-  if (!comparison?.ratio || !comparison.referencePrice) return [];
+  if (!comparison?.ratio || !comparison.referencePrice || comparison.ratio > MAX_PLAUSIBLE_RATIO) return [];
   const ref = `${comparison.referencePrice.toFixed(2)} ${comparison.currency ?? ''}`.trim();
   const label = `Produit similaire ~${comparison.ratio}× moins cher sur AliExpress`;
   if (!corroborated) {

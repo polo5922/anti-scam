@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Report } from '@/lib/types';
 import { levelFor } from '@/lib/scoring';
-import { LEVEL_TEXT, severity, verdict } from '@/lib/ui/present';
+import { LEVEL_TEXT, isTrust, severity, verdict } from '@/lib/ui/present';
 import { ChevronIcon, CloseIcon, ExternalIcon, EyeOffIcon, ShieldAlertIcon } from '@/lib/ui/icons';
 
 interface Props {
@@ -26,8 +26,10 @@ function Meter({ label, value }: { label: string; value: number }) {
 
 export function Banner({ report, onClose, onIgnore }: Props) {
   const [expanded, setExpanded] = useState(false);
-  const reasons = expanded ? report.signals : report.signals.slice(0, 3);
-  const hidden = report.signals.length - 3;
+  // La carte explique pourquoi le site est suspect : les indices de confiance restent dans le popup.
+  const suspicious = report.signals.filter((s) => !isTrust(s));
+  const reasons = expanded ? suspicious : suspicious.slice(0, 3);
+  const hidden = suspicious.length - 3;
   const level = LEVEL_TEXT[report.level];
 
   return (

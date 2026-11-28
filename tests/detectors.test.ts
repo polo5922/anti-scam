@@ -6,7 +6,7 @@ import { dropshippingSignals } from '../lib/detectors/dropshipping';
 import { legalSignals } from '../lib/detectors/legal';
 import { findCountdowns, liveCountdowns, parseCountdown, timerSignals } from '../lib/detectors/timers';
 import { domainAgeSignals, hostnameSignals, parseRdapRegistration, registrableDomain } from '../lib/detectors/domain';
-import { buildSearchQuery, parseAliexpressPrices, priceSignals, referencePrice } from '../lib/detectors/priceCompare';
+import { buildSearchQuery, isCorroborated, parseAliexpressPrices, priceSignals, referencePrice } from '../lib/detectors/priceCompare';
 import { extractProduct, isShopPage } from '../lib/product';
 import { computeScores } from '../lib/scoring';
 import { parsePrice } from '../lib/text';
@@ -120,7 +120,10 @@ describe('domaine', () => {
   it("note l'âge du domaine", () => {
     expect(domainAgeSignals(10)[0]!.scam).toBe(35);
     expect(domainAgeSignals(90)[0]!.scam).toBe(20);
-    expect(domainAgeSignals(3000)).toEqual([]);
+    expect(domainAgeSignals(500)).toEqual([]);
+    // Un domaine ancien fait baisser les scores.
+    expect(domainAgeSignals(3000)[0]!.scam).toBe(-15);
+    expect(domainAgeSignals(8351)[0]!.scam).toBe(-25);
     expect(parseRdapRegistration({ events: [{ eventAction: 'registration', eventDate: '2026-11-01T00:00:00Z' }] })?.getUTCDate()).toBe(1);
   });
 });
@@ -139,7 +142,51 @@ describe('comparaison de prix', () => {
     const cmp = { source: 'aliexpress' as const, searchUrl: '', referencePrice: 15 };
     expect(priceSignals({ ...cmp, ratio: 6 }, true)[0]!.dropship).toBe(40);
     // Sans autre indice de dropshipping, un surprix seul reste faible (recherche approximative).
-    expect(priceSignals({ ...cmp, ratio: 17 }, false)[0]!.dropship).toBe(10);
+    expect(priceSignals({ ...cmp, ratio: 8 }, false)[0]!.dropship).toBe(10);
     expect(priceSignals({ ...cmp, ratio: 1.2 }, true)).toEqual([]);
+    // Écart invraisemblable (pull en laine à 118 £ contre 4 € sur AliExpress) : autre produit, aucun signal.
+    expect(priceSignals({ ...cmp, ratio: 29.1 }, true)).toEqual([]);
+  });
+
+  it('ne se laisse pas confirmer par des promotions ou Shopify seuls', () => {
+    const sig = (id: string) => ({ id, label: id, scam: 5, dropship: 10 });
+    expect(isCorroborated([sig('shopify'), sig('everything-on-sale'), sig('big-discount')])).toBe(false);
+    expect(isCorroborated([sig('shopify'), sig('alicdn-images')])).toBe(true);
+  });
+});
+
+describe('boutique britannique artisanale en soldes (faux positif corrigé)', () => {
+  const doc = load('legit-uk-shop.html');
+
+  it('trouve les CGV, la confidentialité, le contact et les retours', () => {
+    expect(ids(legalSignals(doc))).toEqual([]);
+  });
+
+  it('reste fiable malgré Shopify et les prix barrés', () => {
+    const signals = [...promotionSignals(doc), ...dropshippingSignals(doc), ...legalSignals(doc), ...domainAgeSignals(8351)];
+    const cmp = { source: 'aliexpress' as const, searchUrl: '', referencePrice: 4.06, ratio: 29.1 };
+    const { level } = computeScores([...signals, ...priceSignals(cmp, isCorroborated(signals))]);
+    expect(level).toBe('ok');
+  });
+});
+
+describe('mentions légales en plusieurs langues', () => {
+  const page = (lang: string, footer: string) =>
+    new DOMParser().parseFromString(`<html lang="${lang}"><body><footer>${footer}</footer></body></html>`, 'text/html');
+
+  it.each([
+    ['fr', '<a href="/mentions-legales">Mentions légales</a> <a href="/cgv">CGV</a> <a href="/confidentialite">Politique de confidentialité</a> <a href="/retours">Retours et remboursements</a> <a href="/contact">Contact</a> SIRET 123 456 789 00012'],
+    ['de', '<a href="/impressum">Impressum</a> <a href="/agb">AGB</a> <a href="/datenschutz">Datenschutzerklärung</a> <a href="/widerruf">Widerrufsbelehrung</a> <a href="/kontakt">Kontakt</a>'],
+    ['es', '<a href="/aviso-legal">Aviso legal</a> <a href="/condiciones">Condiciones generales de venta</a> <a href="/privacidad">Política de privacidad</a> <a href="/devoluciones">Devoluciones</a> <a href="/contacto">Contacto</a>'],
+    ['it', '<a href="/note-legali">Note legali</a> <a href="/termini">Termini e condizioni</a> <a href="/privacy">Informativa privacy</a> <a href="/resi">Resi e rimborsi</a> <a href="/contatti">Contatti</a>'],
+    ['nl', '<a href="/colofon">Colofon</a> <a href="/voorwaarden">Algemene voorwaarden</a> <a href="/privacy">Privacybeleid</a> <a href="/retourneren">Retourneren</a> <a href="/klantenservice">Klantenservice</a>'],
+    ['pt', '<a href="/aviso-legal">Avisos legais</a> <a href="/termos">Termos e condições</a> <a href="/privacidade">Política de privacidade</a> <a href="/devolucoes">Devoluções</a> <a href="/contato">Contato</a>'],
+    ['en', '<a href="/policies/terms-of-service">Terms</a> <a href="/policies/privacy-policy">Privacy</a> <a href="/policies/refund-policy">Refunds</a> <a href="mailto:hello@brand.co.uk">Email us</a>'],
+  ])('%s : aucune information manquante', (lang, footer) => {
+    expect(ids(legalSignals(page(lang, footer)))).toEqual([]);
+  });
+
+  it('signale toujours une page sans rien', () => {
+    expect(ids(legalSignals(page('fr', '<a href="/">Accueil</a>')))).toEqual(['no-legal', 'no-privacy', 'no-terms', 'no-contact', 'no-returns']);
   });
 });
